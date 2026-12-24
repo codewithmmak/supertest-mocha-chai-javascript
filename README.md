@@ -110,6 +110,10 @@ The included validator deliberately supports a documented subset of JSON Schema 
 
 Booking scenarios generate their own data and clean up created records. The public demo API is shared, however, so test data and availability can be affected by external users or service resets.
 
+## Continuous integration
+
+GitHub Actions runs unit tests on Node.js 22 and 24 and the live API suite on Node.js 22. The public Restful Booker service can reject hosted CI traffic with HTTP 418 or rate-limit it with HTTP 429. In those two explicit upstream cases, the booking suite is reported as skipped with the HTTP status and reason; other unexpected statuses and test assertion failures still fail the job. A skipped booking suite is not evidence that the live booking scenarios passed.
+
 ## Important notes
 
 Restful Booker is a shared public demo service. It can be reset, rate-limited, or temporarily unavailable. A failure caused by an external service outage should be distinguished from a test assertion failure. This API is intended for functional practice, not load or performance testing.

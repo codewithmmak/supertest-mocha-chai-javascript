@@ -31,10 +31,22 @@ describe('Restful Booker - Booking API', function () {
     bookingData = buildBooking();
     const createResponse = await bookingService.createBooking(bookingData);
 
+    // The public demo service sometimes blocks hosted CI traffic (HTTP 418)
+    // or rate-limits it (HTTP 429). Mark only this external dependency as
+    // unavailable; do not turn ordinary API errors or assertion failures green.
+    if ([418, 429].includes(createResponse.status)) {
+      this.skip(`Restful Booker is unavailable to this CI runner (HTTP ${createResponse.status}).`);
+    }
+
+    // Capture an ID before assertions so the after hook can clean up even if
+    // the response contract or status assertion fails after creation.
+    if (Number.isInteger(createResponse.body?.bookingid)) {
+      bookingId = createResponse.body.bookingid;
+    }
+
     expect(createResponse.status).to.equal(200);
     assertSchema(createResponse.body, createBookingResponseSchema, 'Create booking response');
     expect(createResponse.body.bookingid).to.be.a('number');
-    bookingId = createResponse.body.bookingid;
     createdBooking = createResponse.body.booking;
   });
 
