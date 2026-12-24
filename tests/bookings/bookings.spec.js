@@ -12,6 +12,7 @@ describe('Restful Booker - Booking API', function () {
   let token;
   let bookingId;
   let bookingData;
+  let createdBooking;
 
   before(async function () {
     const authResponse = await request(baseUrl)
@@ -41,6 +42,7 @@ describe('Restful Booker - Booking API', function () {
     expect(createResponse.status).to.equal(200);
     expect(createResponse.body.bookingid).to.be.a('number');
     bookingId = createResponse.body.bookingid;
+    createdBooking = createResponse.body.booking;
   });
 
   after(async function () {
@@ -53,7 +55,13 @@ describe('Restful Booker - Booking API', function () {
 
   it('should create a booking with generated test data', function () {
     expect(bookingId).to.be.a('number');
-    expect(bookingData.firstname).to.be.a('string').and.not.empty;
+    expect(createdBooking).to.include({
+      firstname: bookingData.firstname,
+      lastname: bookingData.lastname,
+      totalprice: bookingData.totalprice,
+      depositpaid: bookingData.depositpaid
+    });
+    expect(createdBooking.bookingdates).to.deep.equal(bookingData.bookingdates);
   });
 
   it('should retrieve the created booking by ID', async function () {
