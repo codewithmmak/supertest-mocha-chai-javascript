@@ -1,4 +1,6 @@
 import { expect } from 'chai';
+import { assertSchema } from '../../src/validation/schema-validator.js';
+import { bookingSchema, createBookingResponseSchema } from '../../src/schemas/booking.schema.js';
 import {
   ApiClient,
   AuthService,
@@ -30,6 +32,7 @@ describe('Restful Booker - Booking API', function () {
     const createResponse = await bookingService.createBooking(bookingData);
 
     expect(createResponse.status).to.equal(200);
+    assertSchema(createResponse.body, createBookingResponseSchema, 'Create booking response');
     expect(createResponse.body.bookingid).to.be.a('number');
     bookingId = createResponse.body.bookingid;
     createdBooking = createResponse.body.booking;
@@ -60,6 +63,7 @@ describe('Restful Booker - Booking API', function () {
     const response = await bookingService.getBooking(bookingId);
 
     expect(response.status).to.equal(200);
+    assertSchema(response.body, bookingSchema, 'Get booking response');
     expect(response.body).to.include({
       firstname: bookingData.firstname,
       lastname: bookingData.lastname,
