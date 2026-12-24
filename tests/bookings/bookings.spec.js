@@ -1,13 +1,18 @@
-import { faker } from '@faker-js/faker';
 import { expect } from 'chai';
-import request from 'supertest';
-
-const baseUrl = process.env.RESTFUL_BOOKER_BASE_URL || 'https://restful-booker.herokuapp.com';
-const username = process.env.RESTFUL_BOOKER_USERNAME || 'admin';
-const password = process.env.RESTFUL_BOOKER_PASSWORD || 'password123';
+import {
+  ApiClient,
+  AuthService,
+  BookingService,
+  buildBooking,
+  environment
+} from '../../src/index.js';
 
 describe('Restful Booker - Booking API', function () {
   this.timeout(15000);
+
+  const apiClient = new ApiClient();
+  const authService = new AuthService(apiClient);
+  const bookingService = new BookingService(apiClient);
 
   let token;
   let bookingId;
@@ -15,29 +20,14 @@ describe('Restful Booker - Booking API', function () {
   let createdBooking;
 
   before(async function () {
-    const authResponse = await request(baseUrl)
-      .post('/auth')
-      .send({ username, password });
+    const authResponse = await authService.createToken(environment.credentials);
 
     expect(authResponse.status).to.equal(200);
     expect(authResponse.body.token).to.be.a('string').and.not.empty;
     token = authResponse.body.token;
 
-    bookingData = {
-      firstname: faker.person.firstName(),
-      lastname: faker.person.lastName(),
-      totalprice: faker.number.int({ min: 100, max: 1500 }),
-      depositpaid: faker.datatype.boolean(),
-      bookingdates: {
-        checkin: '2030-06-01',
-        checkout: '2030-06-07'
-      },
-      additionalneeds: 'Breakfast'
-    };
-
-    const createResponse = await request(baseUrl)
-      .post('/booking')
-      .send(bookingData);
+    bookingData = buildBooking();
+    const createResponse = await bookingService.createBooking(bookingData);
 
     expect(createResponse.status).to.equal(200);
     expect(createResponse.body.bookingid).to.be.a('number');
@@ -48,9 +38,11 @@ describe('Restful Booker - Booking API', function () {
   after(async function () {
     if (!bookingId || !token) return;
 
-    await request(baseUrl)
-      .delete(`/booking/${bookingId}`)
-      .set('Cookie', `token=${token}`);
+    const cleanupResponse = await bookingService.deleteBooking(bookingId, token);
+    if (![201, 404].includes(cleanupResponse.status)) {
+      throw new Error(`Booking cleanup failed with HTTP ${cleanupResponse.status}`);
+    }
+    bookingId = null;
   });
 
   it('should create a booking with generated test data', function () {
@@ -65,7 +57,7 @@ describe('Restful Booker - Booking API', function () {
   });
 
   it('should retrieve the created booking by ID', async function () {
-    const response = await request(baseUrl).get(`/booking/${bookingId}`);
+    const response = await bookingService.getBooking(bookingId);
 
     expect(response.status).to.equal(200);
     expect(response.body).to.include({
@@ -78,31 +70,26 @@ describe('Restful Booker - Booking API', function () {
   });
 
   it('should reject a protected update when authentication is missing', async function () {
-    const response = await request(baseUrl)
-      .put(`/booking/${bookingId}`)
-      .send(bookingData);
+    const response = await apiClient.put(`/booking/${bookingId}`, bookingData);
 
     expect(response.status).to.equal(403);
   });
 
   it('should reject retrieval of a non-existent booking', async function () {
-    const response = await request(baseUrl).get('/booking/999999999');
+    const response = await bookingService.getBooking('999999999');
 
     expect(response.status).to.equal(404);
   });
 
   it('should update the complete booking when authenticated', async function () {
-    const updatedBooking = {
+    const updatedBooking = buildBooking({
       ...bookingData,
       firstname: 'Updated',
       lastname: 'Guest',
       additionalneeds: 'Breakfast and airport transfer'
-    };
+    });
 
-    const response = await request(baseUrl)
-      .put(`/booking/${bookingId}`)
-      .set('Cookie', `token=${token}`)
-      .send(updatedBooking);
+    const response = await bookingService.updateBooking(bookingId, updatedBooking, token);
 
     expect(response.status).to.equal(200);
     expect(response.body).to.include({
@@ -114,10 +101,11 @@ describe('Restful Booker - Booking API', function () {
   });
 
   it('should partially update the booking when authenticated', async function () {
-    const response = await request(baseUrl)
-      .patch(`/booking/${bookingId}`)
-      .set('Cookie', `token=${token}`)
-      .send({ additionalneeds: 'Late check-in' });
+    const response = await bookingService.partiallyUpdateBooking(
+      bookingId,
+      { additionalneeds: 'Late check-in' },
+      token
+    );
 
     expect(response.status).to.equal(200);
     expect(response.body.additionalneeds).to.equal('Late check-in');
@@ -125,9 +113,7 @@ describe('Restful Booker - Booking API', function () {
   });
 
   it('should delete the booking when authenticated', async function () {
-    const response = await request(baseUrl)
-      .delete(`/booking/${bookingId}`)
-      .set('Cookie', `token=${token}`);
+    const response = await bookingService.deleteBooking(bookingId, token);
 
     expect(response.status).to.equal(201);
     bookingId = null;
