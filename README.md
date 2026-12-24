@@ -91,6 +91,12 @@ npm run test:bookings
 
 The Mochawesome report is generated at `mochawesome-report/mochawesome.html`.
 
+## API contract validation
+
+Reusable schemas live in `src/schemas/` and the validator/assertion helpers live in `src/validation/`. Booking creation and retrieval responses are checked against their contracts so missing fields, incorrect types, nested shape changes and unexpected properties are caught close to the API boundary.
+
+The included validator deliberately supports a documented subset of JSON Schema keywords (`type`, `required`, `properties`, `additionalProperties`, `items`, `enum`, `minLength`, `minimum` and `maximum`). It is not a complete Draft-07 implementation. If the project later needs broader schema features or external schema interoperability, replace this focused helper with a standards-compliant validator such as Ajv.
+
 ## Current coverage
 
 - Authentication with valid and invalid credentials
@@ -99,7 +105,8 @@ The Mochawesome report is generated at `mochawesome-report/mochawesome.html`.
 - Authorization checks for protected update operations
 - Retrieval of an unknown booking
 - Booking deletion and cleanup
-- Isolated unit tests for booking service routing and authentication headers
+- JSON Schema-style response contracts for booking creation and retrieval
+- Isolated unit tests for service routing, authentication headers and contract validation
 
 Booking scenarios generate their own data and clean up created records. The public demo API is shared, however, so test data and availability can be affected by external users or service resets.
 
