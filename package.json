@@ -7,7 +7,9 @@
     "clean": "rimraf ./mochawesome-report",
     "test": "npm run clean && mocha \"tests/**/*.spec.js\" --reporter mochawesome --timeout 10000",
     "test:auth": "mocha tests/authentication --reporter spec --timeout 10000",
-    "test:bookings": "mocha tests/bookings --reporter spec --timeout 10000"
+    "test:bookings": "mocha tests/bookings --reporter spec --timeout 10000",
+    "test:unit": "mocha \"tests/unit/**/*.spec.js\" --reporter spec --timeout 10000",
+    "test:integration": "mocha \"tests/authentication/**/*.spec.js\" \"tests/bookings/**/*.spec.js\" --reporter spec --timeout 15000"
   },
   "keywords": [
     "api-testing",
