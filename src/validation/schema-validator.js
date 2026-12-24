@@ -14,6 +14,24 @@ const typeChecks = {
   null: value => value === null
 };
 
+// JSON Schema enum values use JSON structural equality for arrays and objects.
+function areJsonValuesEqual(left, right) {
+  if (left === right) return true;
+  if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object') {
+    return false;
+  }
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return Array.isArray(left) && Array.isArray(right)
+      && left.length === right.length
+      && left.every((value, index) => areJsonValuesEqual(value, right[index]));
+  }
+
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+  return leftKeys.length === rightKeys.length
+    && leftKeys.every(key => Object.hasOwn(right, key) && areJsonValuesEqual(left[key], right[key]));
+}
+
 export function validateSchema(value, schema, path = '$') {
   const errors = [];
   const add = message => errors.push(`${path} ${message}`);
@@ -26,8 +44,9 @@ export function validateSchema(value, schema, path = '$') {
     }
   }
 
-  if (schema.enum && !schema.enum.some(item => Object.is(item, value))) {
-    add(`must be one of: ${schema.enum.join(', ')}`);
+  if (schema.enum && !schema.enum.some(item => areJsonValuesEqual(item, value))) {
+    const allowedValues = schema.enum.map(item => JSON.stringify(item)).join(', ');
+    add(`must be one of: ${allowedValues}`);
   }
   if (typeof value === 'string' && schema.minLength !== undefined && value.length < schema.minLength) {
     add(`must contain at least ${schema.minLength} characters`);

@@ -33,6 +33,22 @@ describe('API contract validation', function () {
     expect(errors).to.include('$.unexpected is not allowed');
   });
 
+  it('matches enum objects regardless of property order', function () {
+    const schema = { enum: [{ code: 'OK', details: { active: true, count: 2 } }] };
+    expect(validateSchema({ details: { count: 2, active: true }, code: 'OK' }, schema)).to.deep.equal([]);
+  });
+
+  it('matches enum arrays by value and order', function () {
+    const schema = { enum: [['read', 'write'], ['read']] };
+    expect(validateSchema(['read', 'write'], schema)).to.deep.equal([]);
+    expect(validateSchema(['write', 'read'], schema)).to.include('must be one of: ["read","write"], ["read"]');
+  });
+
+  it('reports readable JSON values when an enum does not match', function () {
+    const errors = validateSchema({ code: 'NO' }, { enum: [{ code: 'OK' }] });
+    expect(errors).to.deep.equal(['$ must be one of: {"code":"OK"}']);
+  });
+
   it('validates the booking creation response envelope', function () {
     const response = { bookingid: 123, booking: validBooking };
     expect(() => assertSchema(response, createBookingResponseSchema, 'Create booking response')).not.to.throw();
