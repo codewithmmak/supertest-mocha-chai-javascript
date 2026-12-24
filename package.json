@@ -1,21 +1,22 @@
 {
   "name": "supertest-mocha-chai-javascript",
   "version": "1.0.0",
-  "description": "This is a sample API Test Automation framework designed using SuperTest, Mocha, Chai, and FakerJS. And in this framework we will see some basic working examples for learning.",
-  "main": "index.js",
+  "description": "A JavaScript API automation framework using SuperTest, Mocha, Chai and Faker.",
+  "type": "module",
   "scripts": {
     "clean": "rimraf ./mochawesome-report",
-    "test": "npm run clean && mocha ./test-reqres-api --reporter spec --reporter mochawesome --timeout 5000",
-    "test-fakerest": "npm run clean && mocha ./test-fakerest-api --reporter spec --reporter mochawesome --timeout 5000",
-    "test-conf": "mocha --config=.mocharc.json"
+    "test": "npm run clean && mocha \"tests/**/*.spec.js\" --reporter mochawesome --timeout 10000",
+    "test:auth": "mocha tests/authentication --reporter spec --timeout 10000",
+    "test:bookings": "mocha tests/bookings --reporter spec --timeout 10000"
   },
   "keywords": [
+    "api-testing",
     "supertest",
     "mocha",
     "chai",
-    "mochawesome"
+    "faker",
+    "restful-booker"
   ],
-  "author": "",
   "license": "ISC",
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
