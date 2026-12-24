@@ -1,6 +1,6 @@
 # JavaScript API Automation with SuperTest, Mocha and Chai
 
-A learning-focused API automation project demonstrating JavaScript API testing against the [Restful Booker](https://restful-booker.herokuapp.com/apidoc/index.html) practice API.
+A learning-focused API automation project demonstrating maintainable JavaScript API testing against the [Restful Booker](https://restful-booker.herokuapp.com/apidoc/index.html) practice API.
 
 ## Technology stack
 
@@ -10,6 +10,39 @@ A learning-focused API automation project demonstrating JavaScript API testing a
 - [Chai](https://www.chaijs.com/) for assertions
 - [Faker](https://fakerjs.dev/) for generated test data
 - [Mochawesome](https://github.com/adamgruber/mochawesome) for HTML reports
+
+## Architecture: Service Object Model
+
+The tests use a layered Service Object Model:
+
+- **Test specifications** describe API behavior and business scenarios.
+- **Service objects** (`AuthService`, `BookingService`) expose operations using domain language and own endpoint paths.
+- **API client** centralizes SuperTest transport, request timeouts and HTTP verbs.
+- **Configuration** centralizes the base URL, credentials and request timeout.
+- **Factories** generate isolated test data.
+
+Tests should not duplicate endpoint construction or authentication headers. Add new API capabilities through service methods and keep scenario assertions in the test layer.
+
+```text
+tests/
+  ├── authentication specs
+  ├── booking specs
+  └── unit specs
+          |
+          v
+src/services/
+  ├── auth.service.js
+  └── booking.service.js
+          |
+          v
+src/clients/api-client.js
+          |
+          v
+Restful Booker API
+
+src/config/       Environment configuration
+src/factories/    Generated test data
+```
 
 ## Prerequisites
 
@@ -30,13 +63,16 @@ The default target is the public Restful Booker practice API:
 
 `https://restful-booker.herokuapp.com`
 
-Override it when needed:
+Supported environment variables:
 
-```bash
-RESTFUL_BOOKER_BASE_URL=https://restful-booker.herokuapp.com npm test
-```
+| Variable | Purpose | Default |
+|---|---|---|
+| `RESTFUL_BOOKER_BASE_URL` | API base URL | Public Restful Booker URL |
+| `RESTFUL_BOOKER_USERNAME` | Demo username | `admin` |
+| `RESTFUL_BOOKER_PASSWORD` | Demo password | `password123` |
+| `API_REQUEST_TIMEOUT` | Request timeout in milliseconds | `10000` |
 
-The demo API provides public practice credentials (`admin` / `password123`). They are defaults for this public training service, not credentials for a production system. You can override them with `RESTFUL_BOOKER_USERNAME` and `RESTFUL_BOOKER_PASSWORD`.
+The demo credentials are defaults for this public training service, not credentials for a production system. Override them using environment variables when necessary. Do not commit real credentials.
 
 ## Run tests
 
@@ -57,21 +93,19 @@ The Mochawesome report is generated at `mochawesome-report/mochawesome.html`.
 
 ## Current coverage
 
-- API health check
 - Authentication with valid and invalid credentials
 - Create and retrieve bookings
 - Full and partial booking updates
 - Authorization checks for protected update operations
 - Retrieval of an unknown booking
 - Booking deletion and cleanup
+- Isolated unit tests for booking service routing and authentication headers
 
-The booking scenarios create their own test data and attempt cleanup, rather than depending on fixed booking IDs or shared server state.
+Booking scenarios generate their own data and clean up created records. The public demo API is shared, however, so test data and availability can be affected by external users or service resets.
 
 ## Important notes
 
 Restful Booker is a shared public demo service. It can be reset, rate-limited, or temporarily unavailable. A failure caused by an external service outage should be distinguished from a test assertion failure. This API is intended for functional practice, not load or performance testing.
-
-The current test specs intentionally keep request logic close to the scenarios. The next architecture increment will extract reusable API clients and Service Object Model classes.
 
 ## License
 
