@@ -91,6 +91,16 @@ describe('Restful Booker - Booking API', function () {
     expect(response.status).to.equal(403);
   });
 
+  it('should reject a protected update with an invalid authentication token', async function () {
+    const response = await bookingService.updateBooking(
+      bookingId,
+      bookingData,
+      'invalid-token'
+    );
+
+    expect(response.status).to.equal(403);
+  });
+
   it('should reject retrieval of a non-existent booking', async function () {
     const response = await bookingService.getBooking('999999999');
 
