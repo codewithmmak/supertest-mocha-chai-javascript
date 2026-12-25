@@ -41,7 +41,7 @@ describe('API contract validation', function () {
   it('matches enum arrays by value and order', function () {
     const schema = { enum: [['read', 'write'], ['read']] };
     expect(validateSchema(['read', 'write'], schema)).to.deep.equal([]);
-    expect(validateSchema(['write', 'read'], schema)).to.include('must be one of: ["read","write"], ["read"]');
+    expect(validateSchema(['write', 'read'], schema)).to.deep.equal(['$ must be one of: ["read","write"], ["read"]']);
   });
 
   it('reports readable JSON values when an enum does not match', function () {
