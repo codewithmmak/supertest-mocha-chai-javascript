@@ -61,4 +61,43 @@ describe('API contract validation', function () {
       'Create booking response'
     )).to.throw('Create booking response does not match its contract');
   });
+
+  it('validates every array item and reports its nested index', function () {
+    const errors = validateSchema(
+      [{ id: 1 }, { id: 'invalid' }, {}],
+      { type: 'array', items: { type: 'object', required: ['id'], properties: { id: { type: 'integer' } } } }
+    );
+
+    expect(errors).to.deep.equal([
+      '$[1].id must be integer',
+      '$[2].id is required'
+    ]);
+  });
+
+  it('accepts values exactly on numeric minimum and maximum boundaries', function () {
+    const schema = { type: 'number', minimum: 10, maximum: 20 };
+
+    expect(validateSchema(10, schema)).to.deep.equal([]);
+    expect(validateSchema(20, schema)).to.deep.equal([]);
+  });
+
+  it('reports values below minimum and above maximum', function () {
+    const schema = { type: 'number', minimum: 10, maximum: 20 };
+
+    expect(validateSchema(9, schema)).to.deep.equal(['$ must be >= 10']);
+    expect(validateSchema(21, schema)).to.deep.equal(['$ must be <= 20']);
+  });
+
+  it('supports a list of allowed types including null', function () {
+    const schema = { type: ['string', 'null'] };
+
+    expect(validateSchema('optional text', schema)).to.deep.equal([]);
+    expect(validateSchema(null, schema)).to.deep.equal([]);
+    expect(validateSchema(false, schema)).to.deep.equal(['$ must be string or null']);
+  });
+
+  it('rejects non-finite numbers for number schemas', function () {
+    expect(validateSchema(Number.NaN, { type: 'number' })).to.deep.equal(['$ must be number']);
+    expect(validateSchema(Number.POSITIVE_INFINITY, { type: 'number' })).to.deep.equal(['$ must be number']);
+  });
 });
