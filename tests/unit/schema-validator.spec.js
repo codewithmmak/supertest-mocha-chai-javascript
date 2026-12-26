@@ -100,4 +100,38 @@ describe('API contract validation', function () {
     expect(validateSchema(Number.NaN, { type: 'number' })).to.deep.equal(['$ must be number']);
     expect(validateSchema(Number.POSITIVE_INFINITY, { type: 'number' })).to.deep.equal(['$ must be number']);
   });
+
+  it('distinguishes object, array and null types', function () {
+    expect(validateSchema({}, { type: 'object' })).to.deep.equal([]);
+    expect(validateSchema([], { type: 'array' })).to.deep.equal([]);
+    expect(validateSchema(null, { type: 'null' })).to.deep.equal([]);
+    expect(validateSchema([], { type: 'object' })).to.deep.equal(['$ must be object']);
+    expect(validateSchema(null, { type: 'object' })).to.deep.equal(['$ must be object']);
+  });
+
+  it('validates boolean and integer types without coercion', function () {
+    expect(validateSchema(true, { type: 'boolean' })).to.deep.equal([]);
+    expect(validateSchema(0, { type: 'boolean' })).to.deep.equal(['$ must be boolean']);
+    expect(validateSchema(12, { type: 'integer' })).to.deep.equal([]);
+    expect(validateSchema(12.5, { type: 'integer' })).to.deep.equal(['$ must be integer']);
+    expect(validateSchema('12', { type: 'integer' })).to.deep.equal(['$ must be integer']);
+  });
+
+  it('accepts strings exactly at the minimum length boundary', function () {
+    const schema = { type: 'string', minLength: 3 };
+
+    expect(validateSchema('abc', schema)).to.deep.equal([]);
+    expect(validateSchema('abcd', schema)).to.deep.equal([]);
+    expect(validateSchema('ab', schema)).to.deep.equal(['$ must contain at least 3 characters']);
+  });
+
+  it('compares primitive enum values strictly without type coercion', function () {
+    const schema = { enum: [1, '1', true, null] };
+
+    expect(validateSchema(1, schema)).to.deep.equal([]);
+    expect(validateSchema('1', schema)).to.deep.equal([]);
+    expect(validateSchema(true, schema)).to.deep.equal([]);
+    expect(validateSchema(null, schema)).to.deep.equal([]);
+    expect(validateSchema(false, schema)).to.deep.equal(['$ must be one of: 1, "1", true, null']);
+  });
 });
